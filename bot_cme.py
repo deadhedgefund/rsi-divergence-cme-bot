@@ -286,21 +286,15 @@ def find_divergences(df, direction='bearish'):
 
 # ---------- ПРОВЕРКА ЧАСОВ РАБОТЫ CME ----------
 def is_cme_open():
-    """CME работает: вс 14:00 — пт 22:00 UTC, с перерывом 22:00-23:00 UTC ежедневно."""
+    """CME в будни: пн-пт, кроме перерыва 22:00-23:00 UTC (01:00-02:00 МСК)."""
     now_utc = datetime.now(timezone.utc)
-    weekday = now_utc.weekday()  # 0=пн, 6=вс
+    weekday = now_utc.weekday()  # 0=пн, 4=пт, 5=сб, 6=вс
     hour = now_utc.hour
 
-    # Воскресенье: только с 14:00 UTC
-    if weekday == 6 and hour < 14:
+    # Только будни
+    if weekday >= 5:
         return False
-    # Пятница: только до 22:00 UTC
-    if weekday == 4 and hour >= 22:
-        return False
-    # Суббота: закрыто (weekday=5)
-    if weekday == 5:
-        return False
-    # Ежедневный перерыв 22:00-23:00 UTC
+    # Ежедневный перерыв CME: 22:00-23:00 UTC (01:00-02:00 МСК)
     if hour >= 22:
         return False
     return True
