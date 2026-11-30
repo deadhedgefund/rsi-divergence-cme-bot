@@ -1,6 +1,5 @@
-ccxt
 pandas
 numpy
 scipy
 requests
-yfinance
+websocket-client
