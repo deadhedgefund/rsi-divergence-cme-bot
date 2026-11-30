@@ -10,11 +10,11 @@
    "be_price": 7350.85,
    "tp3": 7378.6,
    "risk": 18.5,
-   "be": false,
+   "be": true,
    "active": true,
    "pivot_ts": 1796052600000,
-   "last_ts": 1796055000000,
-   "bars_held": 3,
+   "last_ts": 1796055900000,
+   "bars_held": 6,
    "current_price": 7330.9
   }
  ],
