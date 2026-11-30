@@ -1,0 +1,12 @@
+{
+ "trades": [],
+ "stats": {
+  "n": 0,
+  "win": 0,
+  "be": 0,
+  "loss": 0,
+  "timeout": 0,
+  "miss": 0,
+  "total_r": 0.0
+ }
+}
