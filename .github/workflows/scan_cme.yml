@@ -1,5 +1,8 @@
 name: CME RSI Divergence Scanner (M5)
 
+on:
+  workflow_dispatch:
+  
 permissions:
   contents: write
 
