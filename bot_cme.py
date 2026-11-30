@@ -1,11 +1,14 @@
-import yfinance as yf
 import pandas as pd
 import numpy as np
 from scipy.signal import argrelextrema
 import requests
+import websocket
 import os
 import sys
 import json
+import time
+import random
+import string
 from datetime import datetime, timezone
 
 # === НАСТРОЙКИ ===
@@ -21,18 +24,27 @@ MIN_BARS_AGO = 5        # только подтверждённые экстре
 MAX_BARS_AGO = 6        # окно свежести = 30 минут (под скан каждые 15 мин)
 MAX_PRICE_MOVE = 0.5    # пропуск, если цена прошла >0.5R
 MAX_ADVERSE_MOVE = 0.8  # пропуск, если ушла >0.8R против нас
-MIN_RISK_PCT = 0.0005   # риск минимум 0.05% (фьючерсы менее волатильны)
-MAX_HOLD_BARS = 200     # ~17 часов
+MIN_RISK_PCT = 0.0005   # риск минимум 0.05%
+MAX_HOLD_BARS = 200     # ~17 часов торгового времени
 STATE_FILE = 'state_cme.json'
 BAR_MS = 5 * 60 * 1000
+TV_WS_URL = 'wss://data.tradingview.com/socket.io/websocket'
 
-# Инструменты CME (continuous contracts Yahoo Finance)
+# Инструменты TradingView (24/5 без 15-минутной задержки и без регистрации)
+# Если нужны именно фьючерсные тикеры (с задержкой 10 мин), замените ключи на:
+# 'CME_MINI:NQ1!', 'CME_MINI:ES1!', 'CME:6E1!', 'CME:6B1!'
 CME_TICKERS = {
-    'NQ=F':  {'name': 'E-mini Nasdaq 100', 'tick_size': 0.25, 'tick_value': 5.0, 'contract': 'MNQ'},
-    'ES=F':  {'name': 'E-mini S&P 500',    'tick_size': 0.25, 'tick_value': 12.5, 'contract': 'MES'},
-    '6E=F':  {'name': 'Euro FX',           'tick_size': 0.00005, 'tick_value': 6.25, 'contract': '6E'},
-    '6B=F':  {'name': 'British Pound',     'tick_size': 0.0001, 'tick_value': 6.25, 'contract': '6B'},
+    'OANDA:NAS100USD': {'name': 'Nasdaq 100',    'contract': 'MNQ / NAS100', 'decimals': 2},
+    'OANDA:SPX500USD': {'name': 'S&P 500',       'contract': 'MES / SPX500', 'decimals': 2},
+    'FX:EURUSD':       {'name': 'Euro FX',       'contract': '6E / EURUSD',  'decimals': 5},
+    'FX:GBPUSD':       {'name': 'British Pound', 'contract': '6B / GBPUSD',  'decimals': 5},
 }
+
+
+def fmt_price(price, symbol):
+    dec = CME_TICKERS.get(symbol, {}).get('decimals', 5)
+    return f"{price:.{dec}f}"
+
 
 # ---------- СОСТОЯНИЕ ----------
 def load_state():
@@ -44,9 +56,11 @@ def load_state():
             print(f"⚠️ {STATE_FILE} повреждён: {e}")
     return {'trades': [], 'stats': {'n': 0, 'win': 0, 'be': 0, 'loss': 0, 'timeout': 0, 'miss': 0, 'total_r': 0.0}}
 
+
 def save_state(state):
     with open(STATE_FILE, 'w') as f:
         json.dump(state, f, ensure_ascii=False, indent=1)
+
 
 # ---------- TELEGRAM ----------
 def send_telegram(message):
@@ -61,6 +75,7 @@ def send_telegram(message):
     except Exception as e:
         print(f"❌ Ошибка Telegram: {e}")
 
+
 def stats_line(state):
     s = state['stats']
     total_signals = s['n'] + s.get('miss', 0)
@@ -71,6 +86,7 @@ def stats_line(state):
             f"   ✅ {s['win']} | ➖ {s['be']} | ❌ {s['loss']} | ⏰ {s['timeout']}\n"
             f"💰 Суммарно: {s['total_r']:+.1f}R | EV: {ev:+.2f}R")
 
+
 # ---------- ИНДИКАТОРЫ ----------
 def calculate_rsi(series, period=14):
     delta = series.diff()
@@ -79,45 +95,167 @@ def calculate_rsi(series, period=14):
     rs = gain / loss
     return 100 - (100 / (1 + rs))
 
-# ---------- ЗАГРУЗКА ДАННЫХ YAHOO ----------
-def fetch_yahoo_data(symbol, bars=LOOKBACK_BARS):
-    """Загружает M5 данные с Yahoo Finance. Возвращает DataFrame или None."""
-    try:
-        # Yahoo отдаёт M5 только за 60 дней — нам достаточно последних ~25 часов
-        df = yf.download(symbol, period='5d', interval='5m', progress=False)
-        if df.empty:
-            print(f"   ⚠️ нет данных для {symbol}")
-            return None
-        # yfinance возвращает MultiIndex колонки
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df.rename(columns={'Open': 'O', 'High': 'H', 'Low': 'L', 'Close': 'C', 'Volume': 'V'})
-        df = df[['O', 'H', 'L', 'C', 'V']].dropna().reset_index(drop=True)
-        # Ограничиваем до LOOKBACK_BARS последних свечей
-        if len(df) > bars:
-            df = df.tail(bars).reset_index(drop=True)
-        return df
-    except Exception as e:
-        print(f"   ❌ Ошибка загрузки {symbol}: {e}")
-        return None
+
+# ---------- ЗАГРУЗКА ДАННЫХ TRADINGVIEW (WEBSOCKET) ----------
+def _gen_session(prefix):
+    rand = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))
+    return f"{prefix}_{rand}"
+
+
+def _tv_pack(func, params):
+    payload = json.dumps({"m": func, "p": params}, separators=(",", ":"))
+    return f"~m~{len(payload)}~m~{payload}"
+
+
+def _tv_unpack(raw):
+    packets = []
+    idx = 0
+    n = len(raw)
+    while idx < n:
+        if raw.startswith("~m~", idx):
+            idx += 3
+            sep = raw.find("~m~", idx)
+            if sep == -1:
+                break
+            length = int(raw[idx:sep])
+            idx = sep + 3
+            packets.append(raw[idx:idx + length])
+            idx += length
+        else:
+            break
+    return packets
+
+
+def fetch_tv_data(symbol, bars=LOOKBACK_BARS, retries=3):
+    """Загружает закрытые M5-свечи с TradingView WebSocket без регистрации."""
+    request_bars = bars + 2  # запас на текущую ещё незакрытую свечу
+
+    for attempt in range(1, retries + 1):
+        ws = None
+        try:
+            ws = websocket.create_connection(
+                TV_WS_URL,
+                timeout=10,
+                header=[
+                    "Origin: https://www.tradingview.com",
+                    "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                ],
+            )
+
+            chart_session = _gen_session("cs")
+            sym_spec = json.dumps({"symbol": symbol, "adjustment": "splits"}, separators=(",", ":"))
+
+            ws.send(_tv_pack("set_auth_token", ["unauthorized_user_token"]))
+            ws.send(_tv_pack("chart_create_session", [chart_session, ""]))
+            ws.send(_tv_pack("resolve_symbol", [chart_session, "sds_sym_1", "=" + sym_spec]))
+            ws.send(_tv_pack("create_series", [chart_session, "sds_1", "s1", "sds_sym_1", "5", request_bars]))
+
+            raw_bars = {}
+            deadline = time.time() + 15
+            completed = False
+
+            while time.time() < deadline:
+                msg = ws.recv()
+                if not msg:
+                    continue
+
+                for pkt in _tv_unpack(msg):
+                    if pkt.startswith("~h~"):
+                        ws.send(f"~m~{len(pkt)}~m~{pkt}")
+                        continue
+                    if not pkt.startswith("{"):
+                        continue
+
+                    data = json.loads(pkt)
+                    method = data.get("m")
+                    params = data.get("p", [])
+
+                    if method in ("timescale_update", "du") and len(params) >= 2 and isinstance(params[1], dict):
+                        sds = params[1].get("sds_1", {})
+                        for item in sds.get("s", []):
+                            v = item.get("v", [])
+                            if len(v) >= 5:
+                                ts_ms = int(float(v[0]) * 1000)
+                                raw_bars[ts_ms] = {
+                                    "ts": ts_ms,
+                                    "O": float(v[1]),
+                                    "H": float(v[2]),
+                                    "L": float(v[3]),
+                                    "C": float(v[4]),
+                                    "V": float(v[5]) if len(v) > 5 and v[5] is not None else 0.0,
+                                }
+                    elif method == "series_completed":
+                        completed = True
+                        break
+                    elif method in ("symbol_error", "critical_error"):
+                        raise RuntimeError(f"TradingView error ({method}): {params}")
+
+                if completed:
+                    break
+
+            if not raw_bars:
+                raise RuntimeError("пустой ответ от TradingView")
+
+            df = pd.DataFrame(sorted(raw_bars.values(), key=lambda x: x["ts"]))
+
+            # Отбрасываем текущую формирующуюся (незакрытую) M5-свечу
+            now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            current_bar_open_ms = (now_ms // BAR_MS) * BAR_MS
+            df = df[df["ts"] < current_bar_open_ms].reset_index(drop=True)
+
+            if len(df) > bars:
+                df = df.tail(bars).reset_index(drop=True)
+
+            if df.empty:
+                raise RuntimeError("нет закрытых свечей после фильтрации")
+
+            return df
+
+        except Exception as e:
+            print(f"   ⚠️ {symbol} попытка {attempt}/{retries}: {e}")
+            if attempt < retries:
+                time.sleep(2 * attempt)
+        finally:
+            if ws is not None:
+                try:
+                    ws.close()
+                except Exception:
+                    pass
+
+    print(f"   ❌ Не удалось загрузить {symbol}")
+    return None
+
 
 # ---------- УЧЁТ СДЕЛОК ----------
 def update_open_trades(state):
     still_open = []
+    bars_cache = {}
+
     for tr in state['trades']:
         try:
-            df = fetch_yahoo_data(tr['symbol'], bars=500)
+            symbol = tr['symbol']
+            if symbol not in bars_cache:
+                bars_cache[symbol] = fetch_tv_data(symbol, bars=500)
+            df = bars_cache[symbol]
+
             if df is None:
                 still_open.append(tr)
                 continue
 
-            # Фильтруем свечи после открытия сделки
-            # last_ts хранит timestamp последней обработанной свечи
-            df = df[df.index > tr['last_idx']].reset_index(drop=True)
+            # Совместимость со старыми записями state_cme.json (если переехали с Yahoo)
+            if 'last_ts' not in tr:
+                tr['last_ts'] = int(df['ts'].iloc[-1])
+                tr['bars_held'] = tr.get('bars_held', 0)
+                still_open.append(tr)
+                continue
 
+            new_bars = df[df['ts'] > tr['last_ts']].reset_index(drop=True)
             outcome = None
-            for idx, row in df.iterrows():
-                h, l = row['H'], row['L']
+
+            for _, row in new_bars.iterrows():
+                h, l, c = row['H'], row['L'], row['C']
+                tr['last_ts'] = int(row['ts'])
+                tr['bars_held'] = tr.get('bars_held', 0) + 1
 
                 if not tr.get('active', False):
                     # Сделка PENDING: ждём касания entry
@@ -143,7 +281,8 @@ def update_open_trades(state):
                     # Сделка ACTIVE: БУ / стоп / цель
                     if tr['direction'] == 'ШОРТ':
                         if not tr['be']:
-                            if l <= tr['be_price']: tr['be'] = True
+                            if l <= tr['be_price']:
+                                tr['be'] = True
                             if h >= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
                                 break
@@ -156,7 +295,8 @@ def update_open_trades(state):
                                 break
                     else:  # ЛОНГ
                         if not tr['be']:
-                            if h >= tr['be_price']: tr['be'] = True
+                            if h >= tr['be_price']:
+                                tr['be'] = True
                             if l <= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
                                 break
@@ -168,17 +308,14 @@ def update_open_trades(state):
                                 outcome = ('WIN', 3.0, 'цель 3R')
                                 break
 
-            tr['last_idx'] = len(df) - 1 if len(df) > 0 else tr['last_idx']
-
-            bars_open = (tr['last_idx'] - tr['open_idx']) if tr['last_idx'] >= tr['open_idx'] else 0
-            if outcome is None and bars_open >= MAX_HOLD_BARS:
-                if tr.get('active', False):
-                    last_close = df['C'].iloc[-1] if len(df) > 0 else tr['current_price']
-                    r = (tr['entry'] - last_close) / tr['risk'] if tr['direction'] == 'ШОРТ' \
-                        else (last_close - tr['entry']) / tr['risk']
-                    outcome = ('TIMEOUT', round(r, 2), f'таймаут ({r:+.2f}R)')
-                else:
-                    outcome = ('MISS', 0.0, f'таймаут без активации ({bars_open} свечей)')
+                if outcome is None and tr['bars_held'] >= MAX_HOLD_BARS:
+                    if tr.get('active', False):
+                        r = (tr['entry'] - c) / tr['risk'] if tr['direction'] == 'ШОРТ' \
+                            else (c - tr['entry']) / tr['risk']
+                        outcome = ('TIMEOUT', round(r, 2), f'таймаут ({r:+.2f}R)')
+                    else:
+                        outcome = ('MISS', 0.0, f"таймаут без активации ({tr['bars_held']} свечей)")
+                    break
 
             if outcome is None:
                 still_open.append(tr)
@@ -186,6 +323,8 @@ def update_open_trades(state):
 
             status, r, reason = outcome
             s = state['stats']
+            bars_open = tr.get('bars_held', 0)
+            entry_str = fmt_price(tr['entry'], symbol)
 
             if status == 'MISS':
                 s['miss'] = s.get('miss', 0) + 1
@@ -193,7 +332,7 @@ def update_open_trades(state):
 ⏸️ <b>[CME] ПРОМАХ: сделка не активировалась</b>
 
 💰 {tr['name']} | {tr['direction']}
-📍 Вход: {tr['entry']:.5f} — цена не дошла
+📍 Вход: {entry_str} — цена не дошла
 🏁 Причина: {reason}
 💵 Убытка нет
 
@@ -209,7 +348,7 @@ def update_open_trades(state):
 {emoji} <b>[CME] СДЕЛКА ЗАКРЫТА: {status} {r:+.1f}R</b>
 
 💰 {tr['name']} | {tr['direction']}
-📍 Вход: {tr['entry']:.5f}
+📍 Вход: {entry_str}
 🏁 Причина: {reason}
 🔄 БУ срабатывал: {'да' if tr['be'] else 'нет'}
 ⏱️ В сделке: {bars_open} свечей ({bars_open * 5 / 60:.1f} ч)
@@ -224,6 +363,7 @@ def update_open_trades(state):
             still_open.append(tr)
 
     state['trades'] = still_open
+
 
 # ---------- ПОИСК ДИВЕРГЕНЦИЙ ----------
 def find_divergences(df, direction='bearish'):
@@ -241,70 +381,76 @@ def find_divergences(df, direction='bearish'):
         rsi_peaks = argrelextrema(df['RSI'].values, np.greater_equal, order=PEAK_ORDER)[0]
         for i in range(1, len(price_peaks)):
             curr_idx, prev_idx = price_peaks[i], price_peaks[i - 1]
-            if df['H'].iloc[curr_idx] <= df['H'].iloc[prev_idx]: continue
+            if df['H'].iloc[curr_idx] <= df['H'].iloc[prev_idx]:
+                continue
             curr_rsi = next((df['RSI'].iloc[r] for r in rsi_peaks if abs(r - curr_idx) <= PEAK_ORDER), None)
             prev_rsi = next((df['RSI'].iloc[r] for r in rsi_peaks if abs(r - prev_idx) <= PEAK_ORDER), None)
-            if curr_rsi is None or prev_rsi is None or curr_rsi >= prev_rsi: continue
+            if curr_rsi is None or prev_rsi is None or curr_rsi >= prev_rsi:
+                continue
             bars_ago = len(df) - 1 - curr_idx
             if MIN_BARS_AGO <= bars_ago <= MAX_BARS_AGO:
                 entry, stop = df['L'].iloc[curr_idx], df['H'].iloc[curr_idx]
                 risk = stop - entry
-                if risk <= 0 or (risk / entry) < MIN_RISK_PCT: continue
+                if risk <= 0 or (risk / entry) < MIN_RISK_PCT:
+                    continue
                 pm = (entry - current_price) / risk
-                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE: continue
+                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
+                    continue
                 divergences.append({
                     'type': 'МЕДВЕЖЬЯ 📉', 'direction': 'ШОРТ',
                     'entry': entry, 'stop': stop, 'risk': risk,
                     'rsi_curr': curr_rsi, 'rsi_prev': prev_rsi,
                     'bars_ago': bars_ago, 'current_price': current_price,
-                    'idx': curr_idx
+                    'pivot_ts': int(df['ts'].iloc[curr_idx]),
                 })
     else:
         price_troughs = argrelextrema(df['L'].values, np.less_equal, order=PEAK_ORDER)[0]
         rsi_troughs = argrelextrema(df['RSI'].values, np.less_equal, order=PEAK_ORDER)[0]
         for i in range(1, len(price_troughs)):
             curr_idx, prev_idx = price_troughs[i], price_troughs[i - 1]
-            if df['L'].iloc[curr_idx] >= df['L'].iloc[prev_idx]: continue
+            if df['L'].iloc[curr_idx] >= df['L'].iloc[prev_idx]:
+                continue
             curr_rsi = next((df['RSI'].iloc[r] for r in rsi_troughs if abs(r - curr_idx) <= PEAK_ORDER), None)
             prev_rsi = next((df['RSI'].iloc[r] for r in rsi_troughs if abs(r - prev_idx) <= PEAK_ORDER), None)
-            if curr_rsi is None or prev_rsi is None or curr_rsi <= prev_rsi: continue
+            if curr_rsi is None or prev_rsi is None or curr_rsi <= prev_rsi:
+                continue
             bars_ago = len(df) - 1 - curr_idx
             if MIN_BARS_AGO <= bars_ago <= MAX_BARS_AGO:
                 entry, stop = df['H'].iloc[curr_idx], df['L'].iloc[curr_idx]
                 risk = entry - stop
-                if risk <= 0 or (risk / entry) < MIN_RISK_PCT: continue
+                if risk <= 0 or (risk / entry) < MIN_RISK_PCT:
+                    continue
                 pm = (current_price - entry) / risk
-                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE: continue
+                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
+                    continue
                 divergences.append({
                     'type': 'БЫЧЬЯ 📈', 'direction': 'ЛОНГ',
                     'entry': entry, 'stop': stop, 'risk': risk,
                     'rsi_curr': curr_rsi, 'rsi_prev': prev_rsi,
                     'bars_ago': bars_ago, 'current_price': current_price,
-                    'idx': curr_idx
+                    'pivot_ts': int(df['ts'].iloc[curr_idx]),
                 })
     return divergences
 
+
 # ---------- ПРОВЕРКА ЧАСОВ РАБОТЫ CME ----------
 def is_cme_open():
-    """CME в будни: пн-пт, кроме перерыва 22:00-23:00 UTC (01:00-02:00 МСК)."""
+    """Будни пн-пт, кроме ежедневного перерыва."""
     now_utc = datetime.now(timezone.utc)
-    weekday = now_utc.weekday()  # 0=пн, 4=пт, 5=сб, 6=вс
-    hour = now_utc.hour
-
-    # Только будни
-    if weekday >= 5:
+    if now_utc.weekday() >= 5:
         return False
-    # Ежедневный перерыв CME: 22:00-23:00 UTC (01:00-02:00 МСК)
-    if hour >= 22:
+    if now_utc.hour >= 22:
         return False
     return True
 
+
 # ---------- ГЛАВНЫЙ ЦИКЛ ----------
 def scan_market():
-    print(f"🔍 [CME] Сканирование: {datetime.utcnow().isoformat()}")
+    now_utc = datetime.now(timezone.utc)
+    print(f"🔍 [CME] Сканирование: {now_utc.isoformat()}")
 
     if not is_cme_open():
-        print("⏸️ CME закрыто, пропускаем")
+        print("⏸️ Рынок закрыт, пропускаем")
         return
 
     state = load_state()
@@ -322,18 +468,21 @@ def scan_market():
 
     for symbol, info in CME_TICKERS.items():
         print(f"\n⏳ {info['name']} ({symbol})...")
-        df = fetch_yahoo_data(symbol, bars=LOOKBACK_BARS)
+        df = fetch_tv_data(symbol, bars=LOOKBACK_BARS)
         if df is None:
             continue
 
+        last_closed_ts = int(df['ts'].iloc[-1])
+
         for div in find_divergences(df, 'bearish') + find_divergences(df, 'bullish'):
             key = (symbol, div['direction'], round(div['entry'], 8), round(div['stop'], 8))
-            if key in seen: continue
+            if key in seen:
+                continue
             seen.add(key)
             div['symbol'] = symbol
             div['name'] = info['name']
             div['contract'] = info['contract']
-            div['last_idx'] = len(df) - 1
+            div['last_ts'] = last_closed_ts
             new_signals.append(div)
 
     for sig in new_signals:
@@ -348,23 +497,24 @@ def scan_market():
             bu = sig['entry'] + BE_LEVEL * sig['risk']
             tp = sig['entry'] + TARGET_R * sig['risk']
 
+        s_sym = sig['symbol']
         msg = f"""
 {sig['type']} ДИВЕРГЕНЦИЯ RSI [CME M5]
 
 💰 <b>{sig['name']}</b> ({sig['contract']})
 📊 Направление: {sig['direction']}
 
-📍 <b>Вход (лимитник):</b> {sig['entry']:.5f}
-💹 <b>Текущая цена:</b> {sig['current_price']:.5f}
-🛑 <b>Стоп:</b> {sig['stop']:.5f}
-🔄 <b>БУ при:</b> {bu:.5f} (1.5R)
-🎯 <b>Цель:</b> {tp:.5f} (3R)
+📍 <b>Вход (лимитник):</b> {fmt_price(sig['entry'], s_sym)}
+💹 <b>Текущая цена:</b> {fmt_price(sig['current_price'], s_sym)}
+🛑 <b>Стоп:</b> {fmt_price(sig['stop'], s_sym)}
+🔄 <b>БУ при:</b> {fmt_price(bu, s_sym)} (1.5R)
+🎯 <b>Цель:</b> {fmt_price(tp, s_sym)} (3R)
 
 📉 RSI: {sig['rsi_prev']:.1f} → {sig['rsi_curr']:.1f}
 ⏱️ Свежесть: {sig['bars_ago']} свечей назад
-⏰ {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}
+⏰ {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
 
-<i>Данные: Yahoo Finance | M5 | Сделка активируется при достижении входа. Бот отследит до закрытия.</i>
+<i>Данные: TradingView ({s_sym}) | M5 | Сделка активируется при достижении входа. Бот отследит до закрытия.</i>
 """
         send_telegram(msg)
         state['trades'].append({
@@ -373,8 +523,9 @@ def scan_market():
             'entry': sig['entry'], 'stop': sig['stop'],
             'be_price': bu, 'tp3': tp,
             'risk': sig['risk'], 'be': False, 'active': False,
-            'open_idx': sig['idx'], 'last_idx': sig['last_idx'],
-            'current_price': sig['current_price']
+            'pivot_ts': sig['pivot_ts'], 'last_ts': sig['last_ts'],
+            'bars_held': 0,
+            'current_price': sig['current_price'],
         })
         open_keys.add((sig['symbol'], sig['direction']))
 
@@ -383,6 +534,7 @@ def scan_market():
 
     save_state(state)
     print(f"💾 {STATE_FILE}: открытых {len(state['trades'])}, закрыто сделок {state['stats']['n']}, промахов {state['stats'].get('miss', 0)}")
+
 
 if __name__ == '__main__':
     if not TELEGRAM_TOKEN or not CHAT_ID:
