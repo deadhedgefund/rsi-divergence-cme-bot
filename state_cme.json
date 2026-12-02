@@ -1,23 +1,6 @@
 {
  "trades": [
   {
-   "symbol": "OANDA:SPX500USD",
-   "name": "S&P 500",
-   "contract": "MES / SPX500",
-   "direction": "ШОРТ",
-   "entry": 7418.2,
-   "stop": 7429.2,
-   "be_price": 7401.7,
-   "tp3": 7385.2,
-   "risk": 11.0,
-   "be": true,
-   "active": true,
-   "pivot_ts": 1796218200000,
-   "last_ts": 1796221500000,
-   "bars_held": 6,
-   "current_price": 7423.2
-  },
-  {
    "symbol": "FX:EURUSD",
    "name": "Euro FX",
    "contract": "6E / EURUSD",
@@ -28,10 +11,10 @@
    "tp3": 1.0900199999999998,
    "risk": 0.0014499999999999513,
    "be": false,
-   "active": false,
+   "active": true,
    "pivot_ts": 1796219700000,
-   "last_ts": 1796221500000,
-   "bars_held": 0,
+   "last_ts": 1796222400000,
+   "bars_held": 3,
    "current_price": 1.0855
   },
   {
@@ -45,20 +28,20 @@
    "tp3": 1.30415,
    "risk": 0.0007800000000000029,
    "be": false,
-   "active": false,
+   "active": true,
    "pivot_ts": 1796219700000,
-   "last_ts": 1796221500000,
-   "bars_held": 0,
+   "last_ts": 1796222400000,
+   "bars_held": 3,
    "current_price": 1.30194
   }
  ],
  "stats": {
-  "n": 5,
-  "win": 1,
+  "n": 6,
+  "win": 2,
   "be": 2,
   "loss": 2,
   "timeout": 0,
   "miss": 0,
-  "total_r": 1.0
+  "total_r": 4.0
  }
 }
