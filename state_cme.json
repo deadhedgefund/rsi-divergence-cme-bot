@@ -11,10 +11,10 @@
    "tp3": 7390.799999999997,
    "risk": 4.799999999999272,
    "be": false,
-   "active": false,
+   "active": true,
    "pivot_ts": 1796195400000,
-   "last_ts": 1796197200000,
-   "bars_held": 0,
+   "last_ts": 1796198100000,
+   "bars_held": 3,
    "current_price": 7375.8
   }
  ],
