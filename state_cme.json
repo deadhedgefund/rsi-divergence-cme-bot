@@ -1,30 +1,12 @@
 {
- "trades": [
-  {
-   "symbol": "FX:EURUSD",
-   "name": "Euro FX",
-   "contract": "6E / EURUSD",
-   "direction": "ЛОНГ",
-   "entry": 1.08567,
-   "stop": 1.08422,
-   "be_price": 1.0878449999999997,
-   "tp3": 1.0900199999999998,
-   "risk": 0.0014499999999999513,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1796219700000,
-   "last_ts": 1796226900000,
-   "bars_held": 18,
-   "current_price": 1.0855
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 7,
+  "n": 8,
   "win": 2,
   "be": 3,
-  "loss": 2,
+  "loss": 3,
   "timeout": 0,
   "miss": 0,
-  "total_r": 4.0
+  "total_r": 3.0
  }
 }
