@@ -18,12 +18,13 @@ CHAT_ID = os.environ.get('CHAT_ID')
 RSI_PERIOD = 14
 PEAK_ORDER = 5          # подтверждение пика через 5 свечей = 25 минут
 LOOKBACK_BARS = 300     # ~25 часов истории M5
-BE_LEVEL = 1.5          # БУ при 1.5R
-TARGET_R = 3.0          # цель 3R
+USE_BE = False          # безубыток отключён (по результатам теста 2026 года)
+BE_LEVEL = 1.5          # не используется при USE_BE = False
+TARGET_R = 4.0          # цель 4R
 MIN_BARS_AGO = 5        # только подтверждённые экстремумы
 MAX_BARS_AGO = 6        # окно свежести = 30 минут (под скан каждые 15 мин)
-MAX_PRICE_MOVE = 0.5    # пропуск, если цена прошла >0.5R
-MAX_ADVERSE_MOVE = 0.8  # пропуск, если ушла >0.8R против нас
+MIN_PRICE_MOVE = 0.0    # строго > 0: цена должна сначала пробить уровень входа
+MAX_PRICE_MOVE = 0.5    # пропуск, если цена ушла > 0.5R от уровня ретеста
 MIN_RISK_PCT = 0.0005   # риск по умолчанию (0.05%)
 MAX_HOLD_BARS = 200     # ~17 часов торгового времени
 STATE_FILE = 'state_cme.json'
@@ -32,7 +33,6 @@ TV_WS_URL = 'wss://data.tradingview.com/socket.io/websocket'
 
 # Инструменты TradingView (24/5 без 15-минутной задержки и без регистрации)
 # Для форекса используется оптимальный порог min_risk = 0.0003 (0.03%).
-# Чтобы включить дополнительные протестированные инструменты — просто уберите # перед строкой.
 CME_TICKERS = {
     'OANDA:NAS100USD': {'name': 'Nasdaq 100',   'contract': 'MNQ / NAS100', 'decimals': 2, 'min_risk': 0.0005},
     'OANDA:SPX500USD': {'name': 'S&P 500',      'contract': 'MES / SPX500', 'decimals': 2, 'min_risk': 0.0005},
@@ -295,6 +295,9 @@ def update_open_trades(state):
                 continue
 
             new_bars = df[df['ts'] > tr['last_ts']].reset_index(drop=True)
+            tp_price = tr.get('tp', tr.get('tp3'))
+            tp_r_val = tr.get('target_r', 3.0)
+            use_be = tr.get('use_be', 'be_price' in tr)
             outcome = None
 
             for _, row in new_bars.iterrows():
@@ -303,58 +306,49 @@ def update_open_trades(state):
                 tr['bars_held'] = tr.get('bars_held', 0) + 1
 
                 if not tr.get('active', False):
-                    if tr['direction'] == 'ШОРТ':
-                        if l <= tr['entry']:
-                            tr['active'] = True
-                            if h >= tr['stop']:
-                                outcome = ('LOSS', -1.0, 'стоп в свече активации')
-                                break
-                        elif h >= tr['stop']:
-                            outcome = ('MISS', 0.0, 'цена не дошла до входа (стоп пробит)')
+                    # Честный лимитник: свеча обязана реально коснуться уровня входа (l <= entry <= h)
+                    if l <= tr['entry'] <= h:
+                        tr['active'] = True
+                        if (tr['direction'] == 'ШОРТ' and h >= tr['stop']) or (tr['direction'] == 'ЛОНГ' and l <= tr['stop']):
+                            outcome = ('LOSS', -1.0, 'стоп в свече активации')
                             break
-                    else:
-                        if h >= tr['entry']:
-                            tr['active'] = True
-                            if l <= tr['stop']:
-                                outcome = ('LOSS', -1.0, 'стоп в свече активации')
-                                break
-                        elif l <= tr['stop']:
-                            outcome = ('MISS', 0.0, 'цена не дошла до входа (стоп пробит)')
-                            break
+                    elif (tr['direction'] == 'ШОРТ' and h >= tr['stop']) or (tr['direction'] == 'ЛОНГ' and l <= tr['stop']):
+                        outcome = ('MISS', 0.0, 'цена не дошла до входа (стоп пробит)')
+                        break
                 else:
                     if tr['direction'] == 'ШОРТ':
-                        if not tr['be']:
+                        if not use_be or not tr.get('be', False):
                             if h >= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
                                 break
-                            if l <= tr['be_price']:
+                            if use_be and l <= tr['be_price']:
                                 tr['be'] = True
-                            if l <= tr['tp3']:
-                                outcome = ('WIN', 3.0, 'цель 3R')
+                            if l <= tp_price:
+                                outcome = ('WIN', tp_r_val, f'цель {tp_r_val:g}R')
                                 break
                         else:
                             if h >= tr['entry']:
                                 outcome = ('BE', 0.0, 'безубыток')
                                 break
-                            if l <= tr['tp3']:
-                                outcome = ('WIN', 3.0, 'цель 3R')
+                            if l <= tp_price:
+                                outcome = ('WIN', tp_r_val, f'цель {tp_r_val:g}R')
                                 break
-                    else:
-                        if not tr['be']:
+                    else:  # ЛОНГ
+                        if not use_be or not tr.get('be', False):
                             if l <= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
                                 break
-                            if h >= tr['be_price']:
+                            if use_be and h >= tr['be_price']:
                                 tr['be'] = True
-                            if h >= tr['tp3']:
-                                outcome = ('WIN', 3.0, 'цель 3R')
+                            if h >= tp_price:
+                                outcome = ('WIN', tp_r_val, f'цель {tp_r_val:g}R')
                                 break
                         else:
                             if l <= tr['entry']:
                                 outcome = ('BE', 0.0, 'безубыток')
                                 break
-                            if h >= tr['tp3']:
-                                outcome = ('WIN', 3.0, 'цель 3R')
+                            if h >= tp_price:
+                                outcome = ('WIN', tp_r_val, f'цель {tp_r_val:g}R')
                                 break
 
                 if outcome is None and tr['bars_held'] >= MAX_HOLD_BARS:
@@ -408,7 +402,7 @@ def update_open_trades(state):
     state['trades'] = still_open
 
 
-# ---------- ПОИСК ДИВЕРГЕНЦИЙ ----------
+# ---------- ПОИСК ДИВЕРГЕНЦИЙ (ПРОБОЙ + РЕТЕСТ) ----------
 def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
     df = df.copy()
     df['RSI'] = calculate_rsi(df['C'], RSI_PERIOD)
@@ -437,7 +431,8 @@ def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
                 if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (entry - current_price) / risk
-                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
+                # Пробой + ретест: цена уже пробила entry вниз (pm > 0), но не ушла > 0.5R
+                if pm <= MIN_PRICE_MOVE or pm > MAX_PRICE_MOVE:
                     continue
                 divergences.append({
                     'type': 'МЕДВЕЖЬЯ 📉', 'direction': 'ШОРТ',
@@ -464,7 +459,8 @@ def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
                 if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (current_price - entry) / risk
-                if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
+                # Пробой + ретест: цена уже пробила entry вверх (pm > 0), но не ушла > 0.5R
+                if pm <= MIN_PRICE_MOVE or pm > MAX_PRICE_MOVE:
                     continue
                 divergences.append({
                     'type': 'БЫЧЬЯ 📈', 'direction': 'ЛОНГ',
@@ -535,10 +531,8 @@ def scan_market():
             continue
 
         if sig['direction'] == 'ШОРТ':
-            bu = sig['entry'] - BE_LEVEL * sig['risk']
             tp = sig['entry'] - TARGET_R * sig['risk']
         else:
-            bu = sig['entry'] + BE_LEVEL * sig['risk']
             tp = sig['entry'] + TARGET_R * sig['risk']
 
         s_sym = sig['symbol']
@@ -547,23 +541,22 @@ def scan_market():
 💰 <b>{sig['name']}</b> ({sig['contract']})
 📊 Направление: {sig['direction']}
 
-📍 <b>Вход (лимитник):</b> {fmt_price(sig['entry'], s_sym)}
+📍 <b>Вход (ретест лимитником):</b> {fmt_price(sig['entry'], s_sym)}
 💹 <b>Текущая цена:</b> {fmt_price(sig['current_price'], s_sym)}
 🛑 <b>Стоп:</b> {fmt_price(sig['stop'], s_sym)}
-🔄 <b>БУ при:</b> {fmt_price(bu, s_sym)} (1.5R)
-🎯 <b>Цель:</b> {fmt_price(tp, s_sym)} (3R)
+🎯 <b>Цель:</b> {fmt_price(tp, s_sym)} ({TARGET_R:g}R)
 
 📉 RSI: {sig['rsi_prev']:.1f} → {sig['rsi_curr']:.1f}
 ⏱️ Свежесть: {sig['bars_ago']} свечей назад
 ⏰ {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
 
-<i>Данные: TradingView ({s_sym}) | M5 | Сделка активируется при достижении входа. Бот отследит до закрытия.</i>"""
+<i>Данные: TradingView ({s_sym}) | M5 | Пробой + ретест (без БУ). Бот отследит до закрытия.</i>"""
         send_telegram(msg)
         state['trades'].append({
             'symbol': sig['symbol'], 'name': sig['name'], 'contract': sig['contract'],
             'direction': sig['direction'],
             'entry': sig['entry'], 'stop': sig['stop'],
-            'be_price': bu, 'tp3': tp,
+            'tp': tp, 'target_r': TARGET_R, 'use_be': USE_BE,
             'risk': sig['risk'], 'be': False, 'active': False,
             'pivot_ts': sig['pivot_ts'], 'last_ts': sig['last_ts'],
             'bars_held': 0,
