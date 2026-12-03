@@ -24,20 +24,26 @@ MIN_BARS_AGO = 5        # только подтверждённые экстре
 MAX_BARS_AGO = 6        # окно свежести = 30 минут (под скан каждые 15 мин)
 MAX_PRICE_MOVE = 0.5    # пропуск, если цена прошла >0.5R
 MAX_ADVERSE_MOVE = 0.8  # пропуск, если ушла >0.8R против нас
-MIN_RISK_PCT = 0.0005   # риск минимум 0.05%
+MIN_RISK_PCT = 0.0005   # риск по умолчанию (0.05%)
 MAX_HOLD_BARS = 200     # ~17 часов торгового времени
 STATE_FILE = 'state_cme.json'
 BAR_MS = 5 * 60 * 1000
 TV_WS_URL = 'wss://data.tradingview.com/socket.io/websocket'
 
 # Инструменты TradingView (24/5 без 15-минутной задержки и без регистрации)
-# Если нужны именно фьючерсные тикеры (с задержкой 10 мин), замените ключи на:
-# 'CME_MINI:NQ1!', 'CME_MINI:ES1!', 'CME:6E1!', 'CME:6B1!'
+# Для форекса используется оптимальный порог min_risk = 0.0003 (0.03%).
+# Чтобы включить дополнительные протестированные инструменты — просто уберите # перед строкой.
 CME_TICKERS = {
-    'OANDA:NAS100USD': {'name': 'Nasdaq 100',    'contract': 'MNQ / NAS100', 'decimals': 2},
-    'OANDA:SPX500USD': {'name': 'S&P 500',       'contract': 'MES / SPX500', 'decimals': 2},
-    'FX:EURUSD':       {'name': 'Euro FX',       'contract': '6E / EURUSD',  'decimals': 5},
-    'FX:GBPUSD':       {'name': 'British Pound', 'contract': '6B / GBPUSD',  'decimals': 5},
+    'OANDA:NAS100USD': {'name': 'Nasdaq 100',   'contract': 'MNQ / NAS100', 'decimals': 2, 'min_risk': 0.0005},
+    'OANDA:SPX500USD': {'name': 'S&P 500',      'contract': 'MES / SPX500', 'decimals': 2, 'min_risk': 0.0005},
+    'FX:EURUSD':       {'name': 'EUR/USD',      'contract': '6E / EURUSD',  'decimals': 5, 'min_risk': 0.0003},
+    'FX:GBPUSD':       {'name': 'GBP/USD',      'contract': '6B / GBPUSD',  'decimals': 5, 'min_risk': 0.0003},
+    # 'OANDA:US2000USD': {'name': 'Russell 2000', 'contract': 'M2K / US2000', 'decimals': 2, 'min_risk': 0.0005},
+    # 'OANDA:XAUUSD':    {'name': 'Gold (XAU)',   'contract': 'MGC / XAUUSD', 'decimals': 2, 'min_risk': 0.0005},
+    # 'OANDA:XAGUSD':    {'name': 'Silver (XAG)', 'contract': 'SIL / XAGUSD', 'decimals': 3, 'min_risk': 0.0005},
+    # 'OANDA:WTICOUSD':  {'name': 'Oil WTI',      'contract': 'MCL / USOIL',  'decimals': 2, 'min_risk': 0.0005},
+    # 'FX:USDCHF':       {'name': 'USD/CHF',      'contract': '6S / USDCHF',  'decimals': 5, 'min_risk': 0.0003},
+    # 'FX:AUDUSD':       {'name': 'AUD/USD',      'contract': '6A / AUDUSD',  'decimals': 5, 'min_risk': 0.0003},
 }
 
 
@@ -62,7 +68,7 @@ def save_state(state):
         json.dump(state, f, ensure_ascii=False, indent=1)
 
 
-# ---------- TELEGRAM ----------
+# ---------- TELEGRAM И СТАТИСТИКА ----------
 def send_telegram(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     payload = {'chat_id': CHAT_ID, 'text': message, 'parse_mode': 'HTML'}
@@ -76,14 +82,55 @@ def send_telegram(message):
         print(f"❌ Ошибка Telegram: {e}")
 
 
+def update_ticker_stats(state, name, status, r):
+    bt = state.setdefault('by_ticker', {})
+    row = bt.setdefault(name, {'n': 0, 'pos': 0, 'win': 0, 'be': 0, 'loss': 0, 'total_r': 0.0})
+    row['n'] += 1
+    row['total_r'] = round(row['total_r'] + r, 2)
+    if r > 0:
+        row['pos'] += 1
+    elif r == 0:
+        row['be'] += 1
+    else:
+        row['loss'] += 1
+    if status == 'WIN':
+        row['win'] += 1
+
+
 def stats_line(state):
     s = state['stats']
-    total_signals = s['n'] + s.get('miss', 0)
-    if total_signals == 0:
+    if s['n'] + s.get('miss', 0) == 0:
         return "📊 Статистика: сигналов пока нет"
+
+    bt = state.get('by_ticker', {})
+    header = f"{'Актив':<8} {'Сд':>2} {'+':>2} {'BE':>2} {'-':>2} {'WR%':>4} {'Итог':>6}"
+    sep = "-" * len(header)
+    lines = [header, sep]
+
+    sum_pos = sum_win = 0
+    for k in sorted(bt.keys()):
+        row = bt[k]
+        if row['n'] == 0:
+            continue
+        label = k[:8]
+        wr = round(row['win'] / row['n'] * 100)
+        lines.append(
+            f"{label:<8} {row['n']:>2} {row['pos']:>2} {row['be']:>2} {row['loss']:>2} {wr:>3}% {row['total_r']:>+5.1f}R"
+        )
+        sum_pos += row['pos']
+        sum_win += row['win']
+
+    lines.append(sep)
+    tot_wr = round(s['win'] / s['n'] * 100) if s['n'] > 0 else 0
+    tot_pos = sum_pos + max(0, s['win'] - sum_win)
+    tot_loss = max(0, s['n'] - tot_pos - s['be'])
+    lines.append(
+        f"{'ИТОГО':<8} {s['n']:>2} {tot_pos:>2} {s['be']:>2} {tot_loss:>2} {tot_wr:>3}% {s['total_r']:>+5.1f}R"
+    )
+
     ev = s['total_r'] / s['n'] if s['n'] > 0 else 0.0
-    return (f"📊 Сигналов: {total_signals} (сделок: {s['n']}, промахов: {s.get('miss', 0)})\n"
-            f"   ✅ {s['win']} | ➖ {s['be']} | ❌ {s['loss']} | ⏰ {s['timeout']}\n"
+    table_str = "\n".join(lines)
+    return (f"<pre>{table_str}</pre>\n"
             f"💰 Суммарно: {s['total_r']:+.1f}R | EV: {ev:+.2f}R")
 
 
@@ -128,7 +175,7 @@ def _tv_unpack(raw):
 
 def fetch_tv_data(symbol, bars=LOOKBACK_BARS, retries=3):
     """Загружает закрытые M5-свечи с TradingView WebSocket без регистрации."""
-    request_bars = bars + 2  # запас на текущую ещё незакрытую свечу
+    request_bars = bars + 2
 
     for attempt in range(1, retries + 1):
         ws = None
@@ -198,7 +245,6 @@ def fetch_tv_data(symbol, bars=LOOKBACK_BARS, retries=3):
 
             df = pd.DataFrame(sorted(raw_bars.values(), key=lambda x: x["ts"]))
 
-            # Отбрасываем текущую формирующуюся (незакрытую) M5-свечу
             now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
             current_bar_open_ms = (now_ms // BAR_MS) * BAR_MS
             df = df[df["ts"] < current_bar_open_ms].reset_index(drop=True)
@@ -242,7 +288,6 @@ def update_open_trades(state):
                 still_open.append(tr)
                 continue
 
-            # Совместимость со старыми записями state_cme.json (если переехали с Yahoo)
             if 'last_ts' not in tr:
                 tr['last_ts'] = int(df['ts'].iloc[-1])
                 tr['bars_held'] = tr.get('bars_held', 0)
@@ -258,7 +303,6 @@ def update_open_trades(state):
                 tr['bars_held'] = tr.get('bars_held', 0) + 1
 
                 if not tr.get('active', False):
-                    # Сделка PENDING: ждём касания entry
                     if tr['direction'] == 'ШОРТ':
                         if l <= tr['entry']:
                             tr['active'] = True
@@ -268,7 +312,7 @@ def update_open_trades(state):
                         elif h >= tr['stop']:
                             outcome = ('MISS', 0.0, 'цена не дошла до входа (стоп пробит)')
                             break
-                    else:  # ЛОНГ
+                    else:
                         if h >= tr['entry']:
                             tr['active'] = True
                             if l <= tr['stop']:
@@ -278,13 +322,15 @@ def update_open_trades(state):
                             outcome = ('MISS', 0.0, 'цена не дошла до входа (стоп пробит)')
                             break
                 else:
-                    # Сделка ACTIVE: БУ / стоп / цель
                     if tr['direction'] == 'ШОРТ':
                         if not tr['be']:
-                            if l <= tr['be_price']:
-                                tr['be'] = True
                             if h >= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
+                                break
+                            if l <= tr['be_price']:
+                                tr['be'] = True
+                            if l <= tr['tp3']:
+                                outcome = ('WIN', 3.0, 'цель 3R')
                                 break
                         else:
                             if h >= tr['entry']:
@@ -293,12 +339,15 @@ def update_open_trades(state):
                             if l <= tr['tp3']:
                                 outcome = ('WIN', 3.0, 'цель 3R')
                                 break
-                    else:  # ЛОНГ
+                    else:
                         if not tr['be']:
-                            if h >= tr['be_price']:
-                                tr['be'] = True
                             if l <= tr['stop']:
                                 outcome = ('LOSS', -1.0, 'стоп-лосс')
+                                break
+                            if h >= tr['be_price']:
+                                tr['be'] = True
+                            if h >= tr['tp3']:
+                                outcome = ('WIN', 3.0, 'цель 3R')
                                 break
                         else:
                             if l <= tr['entry']:
@@ -328,33 +377,27 @@ def update_open_trades(state):
 
             if status == 'MISS':
                 s['miss'] = s.get('miss', 0) + 1
-                msg = f"""
-⏸️ <b>[CME] ПРОМАХ: сделка не активировалась</b>
+                msg = f"""⏸️ <b>[CME] ПРОМАХ: сделка не активировалась</b>
 
 💰 {tr['name']} | {tr['direction']}
 📍 Вход: {entry_str} — цена не дошла
 🏁 Причина: {reason}
-💵 Убытка нет
 
-{stats_line(state)}
-"""
+{stats_line(state)}"""
             else:
                 s['n'] += 1
                 s['total_r'] += r
                 key = 'win' if status == 'WIN' else 'be' if status == 'BE' else 'loss' if status == 'LOSS' else 'timeout'
                 s[key] += 1
+                update_ticker_stats(state, tr['name'], status, r)
                 emoji = {'WIN': '🏆', 'BE': '➖', 'LOSS': '❌', 'TIMEOUT': '⏰'}[status]
-                msg = f"""
-{emoji} <b>[CME] СДЕЛКА ЗАКРЫТА: {status} {r:+.1f}R</b>
+                msg = f"""{emoji} <b>[CME] СДЕЛКА ЗАКРЫТА: {status} {r:+.1f}R</b>
 
 💰 {tr['name']} | {tr['direction']}
 📍 Вход: {entry_str}
-🏁 Причина: {reason}
-🔄 БУ срабатывал: {'да' if tr['be'] else 'нет'}
 ⏱️ В сделке: {bars_open} свечей ({bars_open * 5 / 60:.1f} ч)
 
-{stats_line(state)}
-"""
+{stats_line(state)}"""
             send_telegram(msg)
             print(f"🏁 {tr['name']} {tr['direction']} → {status} {r:+.1f}R")
 
@@ -366,7 +409,7 @@ def update_open_trades(state):
 
 
 # ---------- ПОИСК ДИВЕРГЕНЦИЙ ----------
-def find_divergences(df, direction='bearish'):
+def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
     df = df.copy()
     df['RSI'] = calculate_rsi(df['C'], RSI_PERIOD)
     df = df.dropna().reset_index(drop=True)
@@ -391,7 +434,7 @@ def find_divergences(df, direction='bearish'):
             if MIN_BARS_AGO <= bars_ago <= MAX_BARS_AGO:
                 entry, stop = df['L'].iloc[curr_idx], df['H'].iloc[curr_idx]
                 risk = stop - entry
-                if risk <= 0 or (risk / entry) < MIN_RISK_PCT:
+                if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (entry - current_price) / risk
                 if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
@@ -418,7 +461,7 @@ def find_divergences(df, direction='bearish'):
             if MIN_BARS_AGO <= bars_ago <= MAX_BARS_AGO:
                 entry, stop = df['H'].iloc[curr_idx], df['L'].iloc[curr_idx]
                 risk = entry - stop
-                if risk <= 0 or (risk / entry) < MIN_RISK_PCT:
+                if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (current_price - entry) / risk
                 if pm > MAX_PRICE_MOVE or pm < -MAX_ADVERSE_MOVE:
@@ -473,8 +516,9 @@ def scan_market():
             continue
 
         last_closed_ts = int(df['ts'].iloc[-1])
+        min_r = info.get('min_risk', MIN_RISK_PCT)
 
-        for div in find_divergences(df, 'bearish') + find_divergences(df, 'bullish'):
+        for div in find_divergences(df, 'bearish', min_r) + find_divergences(df, 'bullish', min_r):
             key = (symbol, div['direction'], round(div['entry'], 8), round(div['stop'], 8))
             if key in seen:
                 continue
@@ -498,8 +542,7 @@ def scan_market():
             tp = sig['entry'] + TARGET_R * sig['risk']
 
         s_sym = sig['symbol']
-        msg = f"""
-{sig['type']} ДИВЕРГЕНЦИЯ RSI [CME M5]
+        msg = f"""{sig['type']} ДИВЕРГЕНЦИЯ RSI [CME M5]
 
 💰 <b>{sig['name']}</b> ({sig['contract']})
 📊 Направление: {sig['direction']}
@@ -514,8 +557,7 @@ def scan_market():
 ⏱️ Свежесть: {sig['bars_ago']} свечей назад
 ⏰ {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
 
-<i>Данные: TradingView ({s_sym}) | M5 | Сделка активируется при достижении входа. Бот отследит до закрытия.</i>
-"""
+<i>Данные: TradingView ({s_sym}) | M5 | Сделка активируется при достижении входа. Бот отследит до закрытия.</i>"""
         send_telegram(msg)
         state['trades'].append({
             'symbol': sig['symbol'], 'name': sig['name'], 'contract': sig['contract'],
