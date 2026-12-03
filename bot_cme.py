@@ -38,12 +38,12 @@ CME_TICKERS = {
     'OANDA:SPX500USD': {'name': 'S&P 500',      'contract': 'MES / SPX500', 'decimals': 2, 'min_risk': 0.0005},
     'FX:EURUSD':       {'name': 'EUR/USD',      'contract': '6E / EURUSD',  'decimals': 5, 'min_risk': 0.0003},
     'FX:GBPUSD':       {'name': 'GBP/USD',      'contract': '6B / GBPUSD',  'decimals': 5, 'min_risk': 0.0003},
-    # 'OANDA:US2000USD': {'name': 'Russell 2000', 'contract': 'M2K / US2000', 'decimals': 2, 'min_risk': 0.0005},
-    # 'OANDA:XAUUSD':    {'name': 'Gold (XAU)',   'contract': 'MGC / XAUUSD', 'decimals': 2, 'min_risk': 0.0005},
-    # 'OANDA:XAGUSD':    {'name': 'Silver (XAG)', 'contract': 'SIL / XAGUSD', 'decimals': 3, 'min_risk': 0.0005},
-    # 'OANDA:WTICOUSD':  {'name': 'Oil WTI',      'contract': 'MCL / USOIL',  'decimals': 2, 'min_risk': 0.0005},
-    # 'FX:USDCHF':       {'name': 'USD/CHF',      'contract': '6S / USDCHF',  'decimals': 5, 'min_risk': 0.0003},
-    # 'FX:AUDUSD':       {'name': 'AUD/USD',      'contract': '6A / AUDUSD',  'decimals': 5, 'min_risk': 0.0003},
+    'OANDA:US2000USD': {'name': 'Russell 2000', 'contract': 'M2K / US2000', 'decimals': 2, 'min_risk': 0.0005},
+    'OANDA:XAUUSD':    {'name': 'Gold (XAU)',   'contract': 'MGC / XAUUSD', 'decimals': 2, 'min_risk': 0.0005},
+    'OANDA:XAGUSD':    {'name': 'Silver (XAG)', 'contract': 'SIL / XAGUSD', 'decimals': 3, 'min_risk': 0.0005},
+    'OANDA:WTICOUSD':  {'name': 'Oil WTI',      'contract': 'MCL / USOIL',  'decimals': 2, 'min_risk': 0.0005},
+    'FX:USDCHF':       {'name': 'USD/CHF',      'contract': '6S / USDCHF',  'decimals': 5, 'min_risk': 0.0003},
+    'FX:AUDUSD':       {'name': 'AUD/USD',      'contract': '6A / AUDUSD',  'decimals': 5, 'min_risk': 0.0003},
 }
 
 
