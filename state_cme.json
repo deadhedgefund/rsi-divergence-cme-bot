@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "OANDA:WTICOUSD",
-   "name": "Oil WTI",
-   "contract": "MCL / USOIL",
-   "direction": "ШОРТ",
-   "entry": 85.05,
-   "stop": 85.125,
-   "tp": 84.74999999999999,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.07500000000000284,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1796620500000,
-   "last_ts": 1796626500000,
-   "bars_held": 15,
-   "current_price": 85.019
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 11,
+  "n": 12,
   "win": 2,
   "be": 3,
-  "loss": 6,
+  "loss": 7,
   "timeout": 0,
   "miss": 0,
-  "total_r": 0.0
+  "total_r": -1.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -38,12 +19,12 @@
    "total_r": -2.0
   },
   "Oil WTI": {
-   "n": 1,
+   "n": 2,
    "pos": 0,
    "win": 0,
    "be": 0,
-   "loss": 1,
-   "total_r": -1.0
+   "loss": 2,
+   "total_r": -2.0
   }
  }
 }
