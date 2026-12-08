@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:XAUUSD",
+   "name": "Gold (XAU)",
+   "contract": "MGC / XAUUSD",
+   "direction": "ШОРТ",
+   "entry": 3783.7,
+   "stop": 3787.57,
+   "tp": 3768.2199999999984,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 3.8700000000003456,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1796728200000,
+   "last_ts": 1796730000000,
+   "bars_held": 0,
+   "current_price": 3782.235
+  }
+ ],
  "stats": {
   "n": 15,
   "win": 3,
