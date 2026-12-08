@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "FX:USDCHF",
-   "name": "USD/CHF",
-   "contract": "6S / USDCHF",
-   "direction": "ЛОНГ",
-   "entry": 0.85321,
-   "stop": 0.85259,
-   "tp": 0.8556900000000003,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.0006200000000000649,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1796713200000,
-   "last_ts": 1796722800000,
-   "bars_held": 27,
-   "current_price": 0.85338
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 14,
-  "win": 2,
+  "n": 15,
+  "win": 3,
   "be": 3,
   "loss": 9,
   "timeout": 0,
   "miss": 0,
-  "total_r": -3.0
+  "total_r": 1.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -60,6 +41,14 @@
    "be": 0,
    "loss": 1,
    "total_r": -1.0
+  },
+  "USD/CHF": {
+   "n": 1,
+   "pos": 1,
+   "win": 1,
+   "be": 0,
+   "loss": 0,
+   "total_r": 4.0
   }
  }
 }
