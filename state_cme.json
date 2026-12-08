@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:XAGUSD",
+   "name": "Silver (XAG)",
+   "contract": "SIL / XAGUSD",
+   "direction": "ШОРТ",
+   "entry": 45.813,
+   "stop": 46.0405,
+   "tp": 44.903000000000006,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.22749999999999915,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1796706000000,
+   "last_ts": 1796707500000,
+   "bars_held": 0,
+   "current_price": 45.7855
+  }
+ ],
  "stats": {
   "n": 13,
   "win": 2,
