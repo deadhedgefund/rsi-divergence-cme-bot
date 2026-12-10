@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "FX:GBPUSD",
-   "name": "GBP/USD",
-   "contract": "6B / GBPUSD",
-   "direction": "ШОРТ",
-   "entry": 1.30372,
-   "stop": 1.30447,
-   "tp": 1.3007199999999999,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.0007500000000000284,
-   "be": false,
-   "active": false,
-   "pivot_ts": 1796898300000,
-   "last_ts": 1796909100000,
-   "bars_held": 30,
-   "current_price": 1.30341
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 17,
-  "win": 5,
+  "n": 18,
+  "win": 6,
   "be": 3,
   "loss": 9,
   "timeout": 0,
   "miss": 0,
-  "total_r": 9.0
+  "total_r": 13.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -70,6 +51,14 @@
    "total_r": 8.0
   },
   "Gold (XAU)": {
+   "n": 1,
+   "pos": 1,
+   "win": 1,
+   "be": 0,
+   "loss": 0,
+   "total_r": 4.0
+  },
+  "GBP/USD": {
    "n": 1,
    "pos": 1,
    "win": 1,
