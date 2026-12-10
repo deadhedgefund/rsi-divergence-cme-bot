@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "FX:AUDUSD",
-   "name": "AUD/USD",
-   "contract": "6A / AUDUSD",
-   "direction": "ЛОНГ",
-   "entry": 0.65254,
-   "stop": 0.65199,
-   "tp": 0.6547400000000002,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.0005500000000000504,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1796920200000,
-   "last_ts": 1796923500000,
-   "bars_held": 6,
-   "current_price": 0.6527499999999999
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 20,
+  "n": 21,
   "win": 6,
   "be": 3,
-  "loss": 11,
+  "loss": 12,
   "timeout": 0,
   "miss": 0,
-  "total_r": 11.0
+  "total_r": 10.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -86,6 +67,14 @@
    "total_r": 4.0
   },
   "Nasdaq 100": {
+   "n": 1,
+   "pos": 0,
+   "win": 0,
+   "be": 0,
+   "loss": 1,
+   "total_r": -1.0
+  },
+  "AUD/USD": {
    "n": 1,
    "pos": 0,
    "win": 0,
