@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "FX:USDCHF",
-   "name": "USD/CHF",
-   "contract": "6S / USDCHF",
-   "direction": "ШОРТ",
-   "entry": 0.86466,
-   "stop": 0.86524,
-   "tp": 0.8623399999999999,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.0005800000000000249,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797244200000,
-   "last_ts": 1797246600000,
-   "bars_held": 3,
-   "current_price": 0.8644499999999999
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 23,
+  "n": 24,
   "win": 8,
   "be": 3,
-  "loss": 12,
+  "loss": 13,
   "timeout": 0,
   "miss": 1,
-  "total_r": 18.0
+  "total_r": 17.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -62,12 +43,12 @@
    "total_r": 3.0
   },
   "USD/CHF": {
-   "n": 2,
+   "n": 3,
    "pos": 2,
    "win": 2,
    "be": 0,
-   "loss": 0,
-   "total_r": 8.0
+   "loss": 1,
+   "total_r": 7.0
   },
   "Gold (XAU)": {
    "n": 1,
