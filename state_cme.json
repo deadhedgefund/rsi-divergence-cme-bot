@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "FX:EURUSD",
+   "name": "EUR/USD",
+   "contract": "6E / EURUSD",
+   "direction": "ШОРТ",
+   "entry": 1.07398,
+   "stop": 1.07451,
+   "tp": 1.0718599999999994,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.0005300000000001415,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797323100000,
+   "last_ts": 1797324900000,
+   "bars_held": 0,
+   "current_price": 1.07388
+  }
+ ],
  "stats": {
   "n": 25,
   "win": 8,
