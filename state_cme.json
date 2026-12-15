@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "FX:EURUSD",
-   "name": "EUR/USD",
-   "contract": "6E / EURUSD",
-   "direction": "ШОРТ",
-   "entry": 1.07398,
-   "stop": 1.07451,
-   "tp": 1.0718599999999994,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.0005300000000001415,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797323100000,
-   "last_ts": 1797330300000,
-   "bars_held": 18,
-   "current_price": 1.07388
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 25,
+  "n": 26,
   "win": 8,
   "be": 3,
-  "loss": 14,
+  "loss": 15,
   "timeout": 0,
   "miss": 1,
-  "total_r": 16.0
+  "total_r": 15.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -102,12 +83,12 @@
    "total_r": -1.0
   },
   "EUR/USD": {
-   "n": 1,
+   "n": 2,
    "pos": 0,
    "win": 0,
    "be": 0,
-   "loss": 1,
-   "total_r": -1.0
+   "loss": 2,
+   "total_r": -2.0
   }
  }
 }
