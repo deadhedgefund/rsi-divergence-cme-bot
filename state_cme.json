@@ -1,24 +1,6 @@
 {
  "trades": [
   {
-   "symbol": "FX:AUDUSD",
-   "name": "AUD/USD",
-   "contract": "6A / AUDUSD",
-   "direction": "ШОРТ",
-   "entry": 0.64029,
-   "stop": 0.64057,
-   "tp": 0.6391700000000002,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.00027999999999994696,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797425700000,
-   "last_ts": 1797433800000,
-   "bars_held": 21,
-   "current_price": 0.64022
-  },
-  {
    "symbol": "FX:GBPUSD",
    "name": "GBP/USD",
    "contract": "6B / GBPUSD",
@@ -32,19 +14,19 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797431400000,
-   "last_ts": 1797433800000,
-   "bars_held": 3,
+   "last_ts": 1797434700000,
+   "bars_held": 6,
    "current_price": 1.27714
   }
  ],
  "stats": {
-  "n": 27,
-  "win": 8,
+  "n": 28,
+  "win": 9,
   "be": 3,
   "loss": 16,
   "timeout": 0,
   "miss": 1,
-  "total_r": 14.0
+  "total_r": 18.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -112,12 +94,12 @@
    "total_r": 3.0
   },
   "AUD/USD": {
-   "n": 1,
-   "pos": 0,
-   "win": 0,
+   "n": 2,
+   "pos": 1,
+   "win": 1,
    "be": 0,
    "loss": 1,
-   "total_r": -1.0
+   "total_r": 3.0
   },
   "EUR/USD": {
    "n": 2,
