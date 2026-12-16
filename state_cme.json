@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "FX:AUDUSD",
+   "name": "AUD/USD",
+   "contract": "6A / AUDUSD",
+   "direction": "ШОРТ",
+   "entry": 0.64029,
+   "stop": 0.64057,
+   "tp": 0.6391700000000002,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.00027999999999994696,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797425700000,
+   "last_ts": 1797427500000,
+   "bars_held": 0,
+   "current_price": 0.64022
+  }
+ ],
  "stats": {
   "n": 27,
   "win": 8,
