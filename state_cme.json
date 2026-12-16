@@ -14,9 +14,27 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797431400000,
-   "last_ts": 1797434700000,
-   "bars_held": 6,
+   "last_ts": 1797435600000,
+   "bars_held": 9,
    "current_price": 1.27714
+  },
+  {
+   "symbol": "FX:USDCHF",
+   "name": "USD/CHF",
+   "contract": "6S / USDCHF",
+   "direction": "ШОРТ",
+   "entry": 0.87195,
+   "stop": 0.87251,
+   "tp": 0.86971,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.0005600000000000049,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797434100000,
+   "last_ts": 1797435600000,
+   "bars_held": 0,
+   "current_price": 0.87183
   }
  ],
  "stats": {
