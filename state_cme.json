@@ -14,9 +14,27 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797425700000,
-   "last_ts": 1797432000000,
-   "bars_held": 15,
+   "last_ts": 1797432900000,
+   "bars_held": 18,
    "current_price": 0.64022
+  },
+  {
+   "symbol": "FX:GBPUSD",
+   "name": "GBP/USD",
+   "contract": "6B / GBPUSD",
+   "direction": "ШОРТ",
+   "entry": 1.27727,
+   "stop": 1.27775,
+   "tp": 1.2753499999999998,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.00048000000000003595,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797431400000,
+   "last_ts": 1797432900000,
+   "bars_held": 0,
+   "current_price": 1.27714
   }
  ],
  "stats": {
