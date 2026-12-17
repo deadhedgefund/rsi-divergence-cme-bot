@@ -1,5 +1,42 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:NAS100USD",
+   "name": "Nasdaq 100",
+   "contract": "MNQ / NAS100",
+   "direction": "ШОРТ",
+   "entry": 27333.8,
+   "stop": 27351.8,
+   "tp": 27261.8,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 18.0,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797532200000,
+   "last_ts": 1797533700000,
+   "bars_held": 0,
+   "current_price": 27327.4
+  },
+  {
+   "symbol": "OANDA:SPX500USD",
+   "name": "S&P 500",
+   "contract": "MES / SPX500",
+   "direction": "ШОРТ",
+   "entry": 7184.7,
+   "stop": 7190.4,
+   "tp": 7161.900000000001,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 5.699999999999818,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797531900000,
+   "last_ts": 1797533700000,
+   "bars_held": 0,
+   "current_price": 7183.0
+  }
+ ],
  "stats": {
   "n": 31,
   "win": 10,
