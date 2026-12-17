@@ -14,8 +14,8 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797502500000,
-   "last_ts": 1797504000000,
-   "bars_held": 0,
+   "last_ts": 1797504900000,
+   "bars_held": 3,
    "current_price": 3679.81
   }
  ],
