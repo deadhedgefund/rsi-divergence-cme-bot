@@ -1,24 +1,6 @@
 {
  "trades": [
   {
-   "symbol": "OANDA:US2000USD",
-   "name": "Russell 2000",
-   "contract": "M2K / US2000",
-   "direction": "ШОРТ",
-   "entry": 2668.605,
-   "stop": 2670.055,
-   "tp": 2662.8050000000007,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 1.449999999999818,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797586200000,
-   "last_ts": 1797593100000,
-   "bars_held": 18,
-   "current_price": 2668.105
-  },
-  {
    "symbol": "OANDA:XAUUSD",
    "name": "Gold (XAU)",
    "contract": "MGC / XAUUSD",
@@ -32,19 +14,19 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797588900000,
-   "last_ts": 1797593100000,
-   "bars_held": 9,
+   "last_ts": 1797594000000,
+   "bars_held": 12,
    "current_price": 3648.005
   }
  ],
  "stats": {
-  "n": 34,
+  "n": 35,
   "win": 10,
   "be": 3,
-  "loss": 21,
+  "loss": 22,
   "timeout": 0,
   "miss": 1,
-  "total_r": 17.0
+  "total_r": 16.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -64,12 +46,12 @@
    "total_r": -2.0
   },
   "Russell 2000": {
-   "n": 1,
+   "n": 2,
    "pos": 0,
    "win": 0,
    "be": 0,
-   "loss": 1,
-   "total_r": -1.0
+   "loss": 2,
+   "total_r": -2.0
   },
   "Silver (XAG)": {
    "n": 3,
