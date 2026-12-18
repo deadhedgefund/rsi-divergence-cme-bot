@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "OANDA:XAUUSD",
-   "name": "Gold (XAU)",
-   "contract": "MGC / XAUUSD",
-   "direction": "ЛОНГ",
-   "entry": 3647.615,
-   "stop": 3643.74,
-   "tp": 3663.115,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 3.875,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797588900000,
-   "last_ts": 1797600300000,
-   "bars_held": 33,
-   "current_price": 3648.005
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 35,
+  "n": 36,
   "win": 10,
   "be": 3,
-  "loss": 22,
+  "loss": 23,
   "timeout": 0,
   "miss": 1,
-  "total_r": 16.0
+  "total_r": 15.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -70,12 +51,12 @@
    "total_r": 6.0
   },
   "Gold (XAU)": {
-   "n": 3,
+   "n": 4,
    "pos": 1,
    "win": 1,
    "be": 0,
-   "loss": 2,
-   "total_r": 2.0
+   "loss": 3,
+   "total_r": 1.0
   },
   "GBP/USD": {
    "n": 2,
