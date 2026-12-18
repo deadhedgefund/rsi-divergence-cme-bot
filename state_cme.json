@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:US2000USD",
+   "name": "Russell 2000",
+   "contract": "M2K / US2000",
+   "direction": "ШОРТ",
+   "entry": 2668.605,
+   "stop": 2670.055,
+   "tp": 2662.8050000000007,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 1.449999999999818,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797586200000,
+   "last_ts": 1797587700000,
+   "bars_held": 0,
+   "current_price": 2668.105
+  }
+ ],
  "stats": {
   "n": 34,
   "win": 10,
