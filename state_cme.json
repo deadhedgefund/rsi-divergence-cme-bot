@@ -14,8 +14,8 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797830100000,
-   "last_ts": 1797858600000,
-   "bars_held": 90,
+   "last_ts": 1797859500000,
+   "bars_held": 93,
    "current_price": 7329.3
   },
   {
@@ -32,8 +32,8 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797851400000,
-   "last_ts": 1797858600000,
-   "bars_held": 18,
+   "last_ts": 1797859500000,
+   "bars_held": 21,
    "current_price": 42.746
   },
   {
@@ -48,11 +48,29 @@
    "use_be": false,
    "risk": 28.69999999999709,
    "be": false,
-   "active": false,
+   "active": true,
    "pivot_ts": 1797856800000,
-   "last_ts": 1797858600000,
-   "bars_held": 0,
+   "last_ts": 1797859500000,
+   "bars_held": 3,
    "current_price": 27980.3
+  },
+  {
+   "symbol": "FX:EURUSD",
+   "name": "EUR/USD",
+   "contract": "6E / EURUSD",
+   "direction": "ШОРТ",
+   "entry": 1.07052,
+   "stop": 1.07112,
+   "tp": 1.0681199999999993,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.000600000000000156,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797858000000,
+   "last_ts": 1797859500000,
+   "bars_held": 0,
+   "current_price": 1.07025
   }
  ],
  "stats": {
