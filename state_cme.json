@@ -14,8 +14,8 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797830100000,
-   "last_ts": 1797860400000,
-   "bars_held": 96,
+   "last_ts": 1797861300000,
+   "bars_held": 99,
    "current_price": 7329.3
   },
   {
@@ -32,55 +32,19 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797851400000,
-   "last_ts": 1797860400000,
-   "bars_held": 24,
+   "last_ts": 1797861300000,
+   "bars_held": 27,
    "current_price": 42.746
-  },
-  {
-   "symbol": "OANDA:NAS100USD",
-   "name": "Nasdaq 100",
-   "contract": "MNQ / NAS100",
-   "direction": "ЛОНГ",
-   "entry": 27966.1,
-   "stop": 27937.4,
-   "tp": 28080.899999999987,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 28.69999999999709,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797856800000,
-   "last_ts": 1797860400000,
-   "bars_held": 6,
-   "current_price": 27980.3
-  },
-  {
-   "symbol": "FX:EURUSD",
-   "name": "EUR/USD",
-   "contract": "6E / EURUSD",
-   "direction": "ШОРТ",
-   "entry": 1.07052,
-   "stop": 1.07112,
-   "tp": 1.0681199999999993,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.000600000000000156,
-   "be": false,
-   "active": false,
-   "pivot_ts": 1797858000000,
-   "last_ts": 1797860400000,
-   "bars_held": 3,
-   "current_price": 1.07025
   }
  ],
  "stats": {
-  "n": 36,
+  "n": 38,
   "win": 10,
   "be": 3,
-  "loss": 23,
+  "loss": 25,
   "timeout": 0,
   "miss": 1,
-  "total_r": 15.0
+  "total_r": 13.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -140,12 +104,12 @@
    "total_r": 8.0
   },
   "Nasdaq 100": {
-   "n": 3,
+   "n": 4,
    "pos": 1,
    "win": 1,
    "be": 0,
-   "loss": 2,
-   "total_r": 2.0
+   "loss": 3,
+   "total_r": 1.0
   },
   "AUD/USD": {
    "n": 2,
@@ -156,12 +120,12 @@
    "total_r": 3.0
   },
   "EUR/USD": {
-   "n": 2,
+   "n": 3,
    "pos": 0,
    "win": 0,
    "be": 0,
-   "loss": 2,
-   "total_r": -2.0
+   "loss": 3,
+   "total_r": -3.0
   }
  }
 }
