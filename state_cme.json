@@ -14,8 +14,8 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797830100000,
-   "last_ts": 1797859500000,
-   "bars_held": 93,
+   "last_ts": 1797860400000,
+   "bars_held": 96,
    "current_price": 7329.3
   },
   {
@@ -32,8 +32,8 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797851400000,
-   "last_ts": 1797859500000,
-   "bars_held": 21,
+   "last_ts": 1797860400000,
+   "bars_held": 24,
    "current_price": 42.746
   },
   {
@@ -50,8 +50,8 @@
    "be": false,
    "active": true,
    "pivot_ts": 1797856800000,
-   "last_ts": 1797859500000,
-   "bars_held": 3,
+   "last_ts": 1797860400000,
+   "bars_held": 6,
    "current_price": 27980.3
   },
   {
@@ -68,8 +68,8 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797858000000,
-   "last_ts": 1797859500000,
-   "bars_held": 0,
+   "last_ts": 1797860400000,
+   "bars_held": 3,
    "current_price": 1.07025
   }
  ],
