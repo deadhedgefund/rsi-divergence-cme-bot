@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:SPX500USD",
+   "name": "S&P 500",
+   "contract": "MES / SPX500",
+   "direction": "ЛОНГ",
+   "entry": 7324.0,
+   "stop": 7313.2,
+   "tp": 7367.200000000001,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 10.800000000000182,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797830100000,
+   "last_ts": 1797831600000,
+   "bars_held": 0,
+   "current_price": 7329.3
+  }
+ ],
  "stats": {
   "n": 36,
   "win": 10,
