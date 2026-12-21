@@ -14,37 +14,19 @@
    "be": false,
    "active": false,
    "pivot_ts": 1797830100000,
-   "last_ts": 1797861300000,
-   "bars_held": 99,
+   "last_ts": 1797862200000,
+   "bars_held": 102,
    "current_price": 7329.3
-  },
-  {
-   "symbol": "OANDA:XAGUSD",
-   "name": "Silver (XAG)",
-   "contract": "SIL / XAGUSD",
-   "direction": "ШОРТ",
-   "entry": 42.7575,
-   "stop": 42.862,
-   "tp": 42.339499999999994,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.10450000000000159,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797851400000,
-   "last_ts": 1797861300000,
-   "bars_held": 27,
-   "current_price": 42.746
   }
  ],
  "stats": {
-  "n": 38,
-  "win": 10,
+  "n": 39,
+  "win": 11,
   "be": 3,
   "loss": 25,
   "timeout": 0,
   "miss": 1,
-  "total_r": 13.0
+  "total_r": 17.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -72,12 +54,12 @@
    "total_r": -2.0
   },
   "Silver (XAG)": {
-   "n": 3,
-   "pos": 1,
-   "win": 1,
+   "n": 4,
+   "pos": 2,
+   "win": 2,
    "be": 0,
    "loss": 2,
-   "total_r": 2.0
+   "total_r": 6.0
   },
   "USD/CHF": {
    "n": 4,
