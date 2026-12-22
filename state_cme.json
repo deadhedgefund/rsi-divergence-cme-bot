@@ -1,32 +1,13 @@
 {
- "trades": [
-  {
-   "symbol": "OANDA:NAS100USD",
-   "name": "Nasdaq 100",
-   "contract": "MNQ / NAS100",
-   "direction": "ЛОНГ",
-   "entry": 27599.3,
-   "stop": 27568.3,
-   "tp": 27723.3,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 31.0,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1797934500000,
-   "last_ts": 1797938700000,
-   "bars_held": 9,
-   "current_price": 27608.0
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 42,
+  "n": 43,
   "win": 13,
   "be": 3,
-  "loss": 26,
+  "loss": 27,
   "timeout": 0,
   "miss": 1,
-  "total_r": 24.0
+  "total_r": 23.0
  },
  "by_ticker": {
   "S&P 500": {
@@ -86,12 +67,12 @@
    "total_r": 8.0
   },
   "Nasdaq 100": {
-   "n": 4,
+   "n": 5,
    "pos": 1,
    "win": 1,
    "be": 0,
-   "loss": 3,
-   "total_r": 1.0
+   "loss": 4,
+   "total_r": 0.0
   },
   "AUD/USD": {
    "n": 3,
