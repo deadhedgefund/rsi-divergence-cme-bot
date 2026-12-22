@@ -1,5 +1,24 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "FX:USDCHF",
+   "name": "USD/CHF",
+   "contract": "6S / USDCHF",
+   "direction": "ЛОНГ",
+   "entry": 0.86603,
+   "stop": 0.86572,
+   "tp": 0.8672699999999997,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.00030999999999992145,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1797918300000,
+   "last_ts": 1797919800000,
+   "bars_held": 0,
+   "current_price": 0.86607
+  }
+ ],
  "stats": {
   "n": 41,
   "win": 12,
