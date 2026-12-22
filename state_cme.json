@@ -12,10 +12,10 @@
    "use_be": false,
    "risk": 0.0007399999999999629,
    "be": false,
-   "active": false,
+   "active": true,
    "pivot_ts": 1797952200000,
-   "last_ts": 1797965700000,
-   "bars_held": 39,
+   "last_ts": 1797966600000,
+   "bars_held": 42,
    "current_price": 1.27955
   }
  ],
