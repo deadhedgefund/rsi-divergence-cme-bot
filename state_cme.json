@@ -1,67 +1,30 @@
 {
- "trades": [
-  {
-   "symbol": "OANDA:SPX500USD",
-   "name": "S&P 500",
-   "contract": "MES / SPX500",
-   "direction": "ШОРТ",
-   "entry": 7401.6,
-   "stop": 7406.4,
-   "tp": 7382.400000000003,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 4.799999999999272,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1798455600000,
-   "last_ts": 1798465200000,
-   "bars_held": 27,
-   "current_price": 7400.1
-  },
-  {
-   "symbol": "OANDA:WTICOUSD",
-   "name": "Oil WTI",
-   "contract": "MCL / USOIL",
-   "direction": "ШОРТ",
-   "entry": 81.521,
-   "stop": 81.636,
-   "tp": 81.06100000000002,
-   "target_r": 4.0,
-   "use_be": false,
-   "risk": 0.11499999999999488,
-   "be": false,
-   "active": true,
-   "pivot_ts": 1798457100000,
-   "last_ts": 1798465200000,
-   "bars_held": 21,
-   "current_price": 81.466
-  }
- ],
+ "trades": [],
  "stats": {
-  "n": 46,
+  "n": 48,
   "win": 15,
   "be": 3,
-  "loss": 28,
+  "loss": 30,
   "timeout": 0,
   "miss": 1,
-  "total_r": 30.0
+  "total_r": 28.0
  },
  "by_ticker": {
   "S&P 500": {
-   "n": 5,
+   "n": 6,
    "pos": 1,
    "win": 1,
    "be": 0,
-   "loss": 4,
-   "total_r": 0.0
+   "loss": 5,
+   "total_r": -1.0
   },
   "Oil WTI": {
-   "n": 2,
+   "n": 3,
    "pos": 0,
    "win": 0,
    "be": 0,
-   "loss": 2,
-   "total_r": -2.0
+   "loss": 3,
+   "total_r": -3.0
   },
   "Russell 2000": {
    "n": 2,
