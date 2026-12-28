@@ -14,8 +14,8 @@
    "be": false,
    "active": true,
    "pivot_ts": 1798455600000,
-   "last_ts": 1798460700000,
-   "bars_held": 12,
+   "last_ts": 1798461600000,
+   "bars_held": 15,
    "current_price": 7400.1
   },
   {
@@ -32,8 +32,8 @@
    "be": false,
    "active": true,
    "pivot_ts": 1798457100000,
-   "last_ts": 1798460700000,
-   "bars_held": 6,
+   "last_ts": 1798461600000,
+   "bars_held": 9,
    "current_price": 81.466
   }
  ],
