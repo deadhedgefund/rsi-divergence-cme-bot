@@ -1,5 +1,26 @@
 {
- "trades": [],
+ "trades": [
+  {
+   "symbol": "OANDA:WTICOUSD",
+   "name": "Oil WTI",
+   "contract": "MCL / USOIL",
+   "direction": "ЛОНГ",
+   "entry": 77.141,
+   "stop": 76.841,
+   "tp": 78.34100000000005,
+   "target_r": 4.0,
+   "use_be": false,
+   "risk": 0.30000000000001137,
+   "be": false,
+   "active": false,
+   "pivot_ts": 1798648200000,
+   "last_ts": 1798649700000,
+   "bars_held": 0,
+   "current_price": 77.166,
+   "fut_entry": null,
+   "basis": null
+  }
+ ],
  "stats": {
   "n": 52,
   "win": 17,
