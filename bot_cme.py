@@ -27,29 +27,79 @@ MIN_PRICE_MOVE = 0.0    # строго > 0: цена должна сначала
 MAX_PRICE_MOVE = 0.5    # пропуск, если цена ушла > 0.5R от уровня ретеста
 MIN_RISK_PCT = 0.0005   # риск по умолчанию (0.05%)
 MAX_HOLD_BARS = 200     # ~17 часов торгового времени
+BASIS_LOOKBACK = 120    # ~10 часов M5 для точного совпадения по времени (гасит 10м задержку CME)
+BASIS_MEDIAN_BARS = 12  # медиана по последним 12 совпавшим свечам (1 час)
 STATE_FILE = 'state_cme.json'
 BAR_MS = 5 * 60 * 1000
 TV_WS_URL = 'wss://data.tradingview.com/socket.io/websocket'
 
-# Инструменты TradingView (24/5 без 15-минутной задержки и без регистрации)
-# Для форекса используется оптимальный порог min_risk = 0.0003 (0.03%).
+# Спот/CFD (реалтайм для расчёта сигналов) -> Фьючерс CME (для отображения цен через базис)
 CME_TICKERS = {
-    'OANDA:NAS100USD': {'name': 'Nasdaq 100',   'contract': 'MNQ / NAS100', 'decimals': 2, 'min_risk': 0.0005},
-    'OANDA:SPX500USD': {'name': 'S&P 500',      'contract': 'MES / SPX500', 'decimals': 2, 'min_risk': 0.0005},
-    'FX:EURUSD':       {'name': 'EUR/USD',      'contract': '6E / EURUSD',  'decimals': 5, 'min_risk': 0.0003},
-    'FX:GBPUSD':       {'name': 'GBP/USD',      'contract': '6B / GBPUSD',  'decimals': 5, 'min_risk': 0.0003},
-    'OANDA:US2000USD': {'name': 'Russell 2000', 'contract': 'M2K / US2000', 'decimals': 2, 'min_risk': 0.0005},
-    'OANDA:XAUUSD':    {'name': 'Gold (XAU)',   'contract': 'MGC / XAUUSD', 'decimals': 2, 'min_risk': 0.0005},
-    'OANDA:XAGUSD':    {'name': 'Silver (XAG)', 'contract': 'SIL / XAGUSD', 'decimals': 3, 'min_risk': 0.0005},
-    'OANDA:WTICOUSD':  {'name': 'Oil WTI',      'contract': 'MCL / USOIL',  'decimals': 2, 'min_risk': 0.0005},
-    'FX:USDCHF':       {'name': 'USD/CHF',      'contract': '6S / USDCHF',  'decimals': 5, 'min_risk': 0.0003},
-    'FX:AUDUSD':       {'name': 'AUD/USD',      'contract': '6A / AUDUSD',  'decimals': 5, 'min_risk': 0.0003},
+    'OANDA:NAS100USD': {
+        'name': 'Nasdaq 100', 'contract': 'MNQ / NAS100', 'decimals': 2, 'min_risk': 0.0005,
+        'fut_symbol': 'CME_MINI:NQ1!', 'fut_name': 'NQ1!/MNQ', 'tick': 0.25,
+    },
+    'OANDA:SPX500USD': {
+        'name': 'S&P 500', 'contract': 'MES / SPX500', 'decimals': 2, 'min_risk': 0.0005,
+        'fut_symbol': 'CME_MINI:ES1!', 'fut_name': 'ES1!/MES', 'tick': 0.25,
+    },
+    'FX:EURUSD': {
+        'name': 'EUR/USD', 'contract': '6E / EURUSD', 'decimals': 5, 'min_risk': 0.0003,
+        'fut_symbol': 'CME:6E1!', 'fut_name': '6E1!', 'tick': 0.00005,
+    },
+    'FX:GBPUSD': {
+        'name': 'GBP/USD', 'contract': '6B / GBPUSD', 'decimals': 5, 'min_risk': 0.0003,
+        'fut_symbol': 'CME:6B1!', 'fut_name': '6B1!', 'tick': 0.0001, 'fut_decimals': 4,
+    },
+    'OANDA:US2000USD': {
+        'name': 'Russell 2000', 'contract': 'M2K / US2000', 'decimals': 2, 'min_risk': 0.0005,
+        'fut_symbol': 'CME_MINI:RTY1!', 'fut_name': 'RTY1!/M2K', 'tick': 0.10,
+    },
+    'OANDA:XAUUSD': {
+        'name': 'Gold (XAU)', 'contract': 'MGC / XAUUSD', 'decimals': 2, 'min_risk': 0.0005,
+        'fut_symbol': 'COMEX:GC1!', 'fut_name': 'GC1!/MGC', 'tick': 0.10,
+    },
+    'OANDA:XAGUSD': {
+        'name': 'Silver (XAG)', 'contract': 'SIL / XAGUSD', 'decimals': 3, 'min_risk': 0.0005,
+        'fut_symbol': 'COMEX:SI1!', 'fut_name': 'SI1!/SIL', 'tick': 0.005,
+    },
+    'OANDA:WTICOUSD': {
+        'name': 'Oil WTI', 'contract': 'MCL / USOIL', 'decimals': 2, 'min_risk': 0.0005,
+        'fut_symbol': 'NYMEX:CL1!', 'fut_name': 'CL1!/MCL', 'tick': 0.01,
+    },
+    'FX:USDCHF': {
+        'name': 'USD/CHF', 'contract': '6S / USDCHF', 'decimals': 5, 'min_risk': 0.0003,
+        'fut_symbol': 'CME:6S1!', 'fut_name': '6S1! (CHF/USD)', 'tick': 0.00005, 'invert': True,
+    },
+    'FX:AUDUSD': {
+        'name': 'AUD/USD', 'contract': '6A / AUDUSD', 'decimals': 5, 'min_risk': 0.0003,
+        'fut_symbol': 'CME:6A1!', 'fut_name': '6A1!', 'tick': 0.00005,
+    },
 }
 
 
-def fmt_price(price, symbol):
+def fmt_price(price, symbol, decimals_override=None):
+    if decimals_override is not None:
+        return f"{price:.{decimals_override}f}"
     dec = CME_TICKERS.get(symbol, {}).get('decimals', 5)
     return f"{price:.{dec}f}"
+
+
+def fmt_fut_price(price, info):
+    dec = info.get('fut_decimals', info.get('decimals', 5))
+    return f"{price:.{dec}f}"
+
+
+def round_tick(price, tick):
+    if not tick or tick <= 0:
+        return price
+    return round(round(price / tick) * tick, 8)
+
+
+def to_fut_price(spot_price, basis, info):
+    """Переводит цену спота в цену фьючерса с округлением до шага тика CME."""
+    base = (1.0 / spot_price) if info.get('invert') else spot_price
+    return round_tick(base + basis, info.get('tick'))
 
 
 # ---------- СОСТОЯНИЕ ----------
@@ -272,7 +322,33 @@ def fetch_tv_data(symbol, bars=LOOKBACK_BARS, retries=3):
     return None
 
 
-# ---------- УЧЁТ СДЕЛОК ----------
+def get_futures_basis(spot_df, info):
+    """
+    Считает базис (фьючерс − спот) по ОДИНАКОВЫМ временным меткам закрытых M5-свечей.
+    Благодаря совпадению ts 10-минутная задержка бесплатного фида CME полностью компенсируется.
+    """
+    fut_sym = info.get('fut_symbol')
+    if not fut_sym:
+        return None, 0
+
+    fut_df = fetch_tv_data(fut_sym, bars=BASIS_LOOKBACK, retries=2)
+    if fut_df is None or fut_df.empty:
+        return None, 0
+
+    merged = spot_df[['ts', 'C']].merge(fut_df[['ts', 'C']], on='ts', suffixes=('_spot', '_fut'))
+    if merged.empty:
+        print(f"   ⚠️ {fut_sym}: нет общих свечей по ts для расчёта базиса")
+        return None, 0
+
+    recent = merged.tail(BASIS_MEDIAN_BARS)
+    spot_vals = (1.0 / recent['C_spot']) if info.get('invert') else recent['C_spot']
+    basis = float((recent['C_fut'] - spot_vals).median())
+    n_used = len(recent)
+    print(f"   📐 Базис {fut_sym}: {basis:+.{info.get('fut_decimals', info['decimals'])}f} (по {n_used} совп. свечам)")
+    return basis, n_used
+
+
+# ---------- УЧЁТ СДЕЛОК (СЧИТАЕТСЯ В СПОТ-ШКАЛЕ ДЛЯ СОВМЕСТИМОСТИ) ----------
 def update_open_trades(state):
     still_open = []
     bars_cache = {}
@@ -306,7 +382,6 @@ def update_open_trades(state):
                 tr['bars_held'] = tr.get('bars_held', 0) + 1
 
                 if not tr.get('active', False):
-                    # Честный лимитник: свеча обязана реально коснуться уровня входа (l <= entry <= h)
                     if l <= tr['entry'] <= h:
                         tr['active'] = True
                         if (tr['direction'] == 'ШОРТ' and h >= tr['stop']) or (tr['direction'] == 'ЛОНГ' and l <= tr['stop']):
@@ -368,6 +443,9 @@ def update_open_trades(state):
             s = state['stats']
             bars_open = tr.get('bars_held', 0)
             entry_str = fmt_price(tr['entry'], symbol)
+            if tr.get('fut_entry') is not None:
+                info = CME_TICKERS.get(symbol, {})
+                entry_str = f"{fmt_fut_price(tr['fut_entry'], info)} {info.get('fut_name', '')} (спот {entry_str})"
 
             if status == 'MISS':
                 s['miss'] = s.get('miss', 0) + 1
@@ -431,7 +509,6 @@ def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
                 if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (entry - current_price) / risk
-                # Пробой + ретест: цена уже пробила entry вниз (pm > 0), но не ушла > 0.5R
                 if pm <= MIN_PRICE_MOVE or pm > MAX_PRICE_MOVE:
                     continue
                 divergences.append({
@@ -459,7 +536,6 @@ def find_divergences(df, direction='bearish', min_risk_pct=MIN_RISK_PCT):
                 if risk <= 0 or (risk / entry) < min_risk_pct:
                     continue
                 pm = (current_price - entry) / risk
-                # Пробой + ретест: цена уже пробила entry вверх (pm > 0), но не ушла > 0.5R
                 if pm <= MIN_PRICE_MOVE or pm > MAX_PRICE_MOVE:
                     continue
                 divergences.append({
@@ -504,6 +580,7 @@ def scan_market():
     open_keys = {(t['symbol'], t['direction']) for t in state['trades']}
     new_signals = []
     seen = set()
+    spot_dfs = {}
 
     for symbol, info in CME_TICKERS.items():
         print(f"\n⏳ {info['name']} ({symbol})...")
@@ -511,6 +588,7 @@ def scan_market():
         if df is None:
             continue
 
+        spot_dfs[symbol] = df
         last_closed_ts = int(df['ts'].iloc[-1])
         min_r = info.get('min_risk', MIN_RISK_PCT)
 
@@ -525,6 +603,8 @@ def scan_market():
             div['last_ts'] = last_closed_ts
             new_signals.append(div)
 
+    basis_cache = {}
+
     for sig in new_signals:
         if (sig['symbol'], sig['direction']) in open_keys:
             print(f"⏭️ Пропуск: по {sig['name']} уже есть сделка")
@@ -536,21 +616,57 @@ def scan_market():
             tp = sig['entry'] + TARGET_R * sig['risk']
 
         s_sym = sig['symbol']
+        info = CME_TICKERS[s_sym]
+
+        # Запрашиваем базис фьючерса только при наличии реального сигнала (кэш по тикеру)
+        if s_sym not in basis_cache:
+            basis_cache[s_sym] = get_futures_basis(spot_dfs[s_sym], info)
+        basis, n_bars = basis_cache[s_sym]
+
+        if basis is not None:
+            f_entry = to_fut_price(sig['entry'], basis, info)
+            f_curr = to_fut_price(sig['current_price'], basis, info)
+            f_stop = to_fut_price(sig['stop'], basis, info)
+            f_tp = to_fut_price(tp, basis, info)
+            fut_lbl = info.get('fut_name', info.get('fut_symbol', ''))
+            fut_dir_note = ""
+            if info.get('invert'):
+                inv_dir = 'ШОРТ' if sig['direction'] == 'ЛОНГ' else 'ЛОНГ'
+                fut_dir_note = f"\n⚠️ <b>Внимание: 6S = CHF/USD (инверсия) → на 6S это {inv_dir}!</b>"
+
+            price_block = (
+                f"📍 <b>Вход ({fut_lbl}):</b> {fmt_fut_price(f_entry, info)}\n"
+                f"💹 <b>Текущая цена:</b> {fmt_fut_price(f_curr, info)}\n"
+                f"🛑 <b>Стоп:</b> {fmt_fut_price(f_stop, info)}\n"
+                f"🎯 <b>Цель:</b> {fmt_fut_price(f_tp, info)} ({TARGET_R:g}R){fut_dir_note}\n"
+                f"📐 Базис: {basis:+.{info.get('fut_decimals', info['decimals'])}f} ({n_bars} св.) | "
+                f"Спот вход: {fmt_price(sig['entry'], s_sym)}"
+            )
+            source_note = f"Сигналы: {s_sym} (реалтайм) → цены пересчитаны в {info['fut_symbol']} (шаг {info['tick']})"
+            fut_entry_save = f_entry
+        else:
+            price_block = (
+                f"📍 <b>Вход (ретест лимитником):</b> {fmt_price(sig['entry'], s_sym)}\n"
+                f"💹 <b>Текущая цена:</b> {fmt_price(sig['current_price'], s_sym)}\n"
+                f"🛑 <b>Стоп:</b> {fmt_price(sig['stop'], s_sym)}\n"
+                f"🎯 <b>Цель:</b> {fmt_price(tp, s_sym)} ({TARGET_R:g}R)\n"
+                f"⚠️ <i>Базис фьючерса недоступен — показаны цены спота!</i>"
+            )
+            source_note = f"Данные: TradingView ({s_sym})"
+            fut_entry_save = None
+
         msg = f"""{sig['type']} ДИВЕРГЕНЦИЯ RSI [CME M5]
 
 💰 <b>{sig['name']}</b> ({sig['contract']})
 📊 Направление: {sig['direction']}
 
-📍 <b>Вход (ретест лимитником):</b> {fmt_price(sig['entry'], s_sym)}
-💹 <b>Текущая цена:</b> {fmt_price(sig['current_price'], s_sym)}
-🛑 <b>Стоп:</b> {fmt_price(sig['stop'], s_sym)}
-🎯 <b>Цель:</b> {fmt_price(tp, s_sym)} ({TARGET_R:g}R)
+{price_block}
 
 📉 RSI: {sig['rsi_prev']:.1f} → {sig['rsi_curr']:.1f}
 ⏱️ Свежесть: {sig['bars_ago']} свечей назад
 ⏰ {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}
 
-<i>Данные: TradingView ({s_sym}) | M5 | Пробой + ретест (без БУ). Бот отследит до закрытия.</i>"""
+<i>{source_note} | M5 | Пробой + ретест (без БУ). Бот отследит до закрытия.</i>"""
         send_telegram(msg)
         state['trades'].append({
             'symbol': sig['symbol'], 'name': sig['name'], 'contract': sig['contract'],
@@ -561,6 +677,8 @@ def scan_market():
             'pivot_ts': sig['pivot_ts'], 'last_ts': sig['last_ts'],
             'bars_held': 0,
             'current_price': sig['current_price'],
+            'fut_entry': fut_entry_save,
+            'basis': basis,
         })
         open_keys.add((sig['symbol'], sig['direction']))
 
